@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Notes{% endblock %}
+{% block page_title %}Notes{% endblock %}
+
+{% block topbar_actions %}
+  <span class="text-sm text-muted">{{ notes | length }} note{{ 's' if notes | length != 1 }}</span>
+{% endblock %}
+
+{% block content %}
+<!-- Filter Bar -->
+<div class="filter-bar">
+  <a href="{{ url_for('main.notes') }}" class="filter-btn {% if filter_subject == 'all' %}active{% endif %}">All Notes</a>
+  {% for s in subjects %}
+  <a href="{{ url_for('main.notes', subject_id=s.id) }}" class="filter-btn {% if filter_subject == s.id | string %}active{% endif %}" style="{% if filter_subject == s.id | string %}color:{{ s.color }};border-color:{{ s.color }}40;background:{{ s.color }}18;{% endif %}">
+    <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:{{ s.color }};margin-right:4px;"></span>
+    {{ s.subject_name }}
+  </a>
+  {% endfor %}
+</div>
+
+<div class="grid-main">
+  <!-- NOTES GRID -->
+  <div>
+    {% if notes %}
+    <div class="notes-grid">
+      {% for note in notes %}
+      <div class="note-card">
+        <div class="note-title">{{ note.title }}</div>
+        {% if note.content %}
+        <div class="note-content">{{ note.content }}</div>
+        {% else %}
+        <div class="note-content text-muted"><em>No content</em></div>
+        {% endif %}
+        <div class="note-footer">
+          <div>
+            {% if note.subject %}
+            <div class="note-subject" style="color:{{ note.subject.color }};">{{ note.subject.subject_name }}</div>
+            {% else %}
+            <div class="note-subject text-muted">General</div>
+            {% endif %}
+            <div class="note-date">{{ note.updated_at.strftime('%b %d, %Y') }}</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <details>
+              <summary class="btn btn-secondary btn-xs" style="list-style:none;cursor:pointer;">Edit</summary>
+              <div style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:200;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-xl);padding:32px;width:520px;max-width:95vw;box-shadow:var(--shadow-lg);">
+                <div style="font-family:'Playfair Display',serif;font-size:18px;font-weight:600;margin-bottom:20px;">Edit Note</div>
+                <form method="POST" action="{{ url_for('main.notes') }}">
+                  <input type="hidden" name="action" value="edit" />
+                  <input type="hidden" name="note_id" value="{{ note.id }}" />
+                  <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" name="title" value="{{ note.title }}" required />
+                  </div>
+                  <div class="form-group">
+                    <label>Subject</label>
+                    <select name="subject_id">
+                      <option value="">No Subject</option>
+                      {% for s in subjects %}
+                      <option value="{{ s.id }}" {% if note.subject_id == s.id %}selected{% endif %}>{{ s.subject_name }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Content</label>
+                    <textarea name="content" rows="8">{{ note.content }}</textarea>
+                  </div>
+                  <div style="display:flex;gap:10px;justify-content:flex-end;">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                  </div>
+                </form>
+              </div>
+            </details>
+            <form method="POST" action="{{ url_for('main.notes') }}" style="display:inline;">
+              <input type="hidden" name="action" value="delete" />
+              <input type="hidden" name="note_id" value="{{ note.id }}" />
+              <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Delete note?')">✕</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state card">
+      <div class="empty-icon">📝</div>
+      <h3>No notes yet</h3>
+      <p>Start capturing your thoughts and study materials</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- CREATE NOTE FORM -->
+  <div>
+    <div class="form-section" style="position:sticky;top:80px;">
+      <div class="form-section-title">✍️ New Note</div>
+      <form method="POST" action="{{ url_for('main.notes') }}">
+        <input type="hidden" name="action" value="create" />
+        <div class="form-group">
+          <label>Title *</label>
+          <input type="text" name="title" placeholder="Note title…" required />
+        </div>
+        <div class="form-group">
+          <label>Subject</label>
+          <select name="subject_id">
+            <option value="">No Subject (General)</option>
+            {% for s in subjects %}
+            <option value="{{ s.id }}">{{ s.subject_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Content</label>
+          <textarea name="content" rows="10" placeholder="Write your notes here…&#10;&#10;• Key points&#10;• Important formulas&#10;• Summary of concepts"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">+ Save Note</button>
+      </form>
+
+      {% if subjects %}
+      <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border);">
+        <div class="text-xs text-muted mb-16" style="text-transform:uppercase;letter-spacing:.08em;font-weight:700;">Notes by Subject</div>
+        {% for s in subjects %}
+        {% set count = notes | selectattr('subject_id', 'equalto', s.id) | list | length %}
+        {% if count > 0 %}
+        <div class="flex-between mb-8">
+          <span class="text-sm" style="color:{{ s.color }};">● {{ s.subject_name }}</span>
+          <span class="text-xs text-muted">{{ count }}</span>
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

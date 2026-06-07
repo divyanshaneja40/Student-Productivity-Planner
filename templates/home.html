@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+
+{% block public_content %}
+<div class="landing">
+  <div class="landing-bg"></div>
+  <div class="landing-grid"></div>
+
+  <!-- NAV -->
+  <nav class="landing-nav">
+    <div class="nav-logo">
+      <span class="logo-dot"></span> StudyFlow
+    </div>
+    <div class="nav-links">
+      <a href="{{ url_for('main.login') }}" class="btn btn-secondary btn-sm">Sign In</a>
+      <a href="{{ url_for('main.register') }}" class="btn btn-primary btn-sm">Get Started</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <div class="landing-hero">
+    <div class="hero-eyebrow">Your Academic Command Centre</div>
+    <h1>
+      Master Every<br>
+      <span class="gradient-text">Study Session</span>
+    </h1>
+    <p>
+      Plan smarter, track deeper, and achieve more. StudyFlow unifies your
+      tasks, notes, goals, and study schedule in one beautifully designed
+      workspace built for serious students.
+    </p>
+    <div class="hero-cta">
+      <a href="{{ url_for('main.register') }}" class="btn btn-primary btn-lg">Start for Free →</a>
+      <a href="{{ url_for('main.login') }}" class="btn btn-secondary btn-lg">Sign In</a>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <div class="landing-features">
+    <div class="feature-card">
+      <div class="feature-icon">📅</div>
+      <h3>Smart Study Planner</h3>
+      <p>Schedule study sessions daily, weekly, or monthly with subject-wise tracking and hour logging.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">✅</div>
+      <h3>Task Manager</h3>
+      <p>Create, prioritize, and track tasks with due dates, categories, and completion status.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📝</div>
+      <h3>Smart Notes</h3>
+      <p>Organize subject-wise notes with rich editing capabilities and instant search.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎯</div>
+      <h3>Goal Tracker</h3>
+      <p>Set daily, weekly, and monthly goals and celebrate every milestone you achieve.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📊</div>
+      <h3>Progress Analytics</h3>
+      <p>Visualize your study hours, completion rates, and performance across all subjects.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🏆</div>
+      <h3>Study History</h3>
+      <p>Review past sessions, analyze trends, and continuously improve your productivity.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

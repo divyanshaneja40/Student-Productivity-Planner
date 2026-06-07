@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+
+{% block content %}
+<!-- Profile Header -->
+<div class="profile-header">
+  <div class="profile-avatar-lg">{{ current_user.name[0].upper() }}</div>
+  <div class="profile-info">
+    <h2>{{ current_user.name }}</h2>
+    <p>{{ current_user.email }}</p>
+    {% if current_user.institution %}
+    <p style="margin-top:4px;color:var(--accent-primary);">🎓 {{ current_user.institution }}{% if current_user.course %} · {{ current_user.course }}{% endif %}{% if current_user.year %} · Year {{ current_user.year }}{% endif %}</p>
+    {% endif %}
+    <p style="margin-top:4px;" class="text-xs text-muted">Member since {{ current_user.created_at.strftime('%B %Y') }}</p>
+  </div>
+  <div class="profile-stats">
+    <div class="pstat">
+      <div class="pstat-value" style="color:var(--accent-primary);">{{ total_study }}h</div>
+      <div class="pstat-label">Study Hours</div>
+    </div>
+    <div class="pstat">
+      <div class="pstat-value" style="color:var(--accent-success);">{{ completed_tasks }}</div>
+      <div class="pstat-label">Tasks Done</div>
+    </div>
+    <div class="pstat">
+      <div class="pstat-value" style="color:var(--accent-secondary);">{{ completed_goals }}</div>
+      <div class="pstat-label">Goals Met</div>
+    </div>
+    <div class="pstat">
+      <div class="pstat-value" style="color:var(--accent-warning);">{{ total_notes }}</div>
+      <div class="pstat-label">Notes</div>
+    </div>
+  </div>
+</div>
+
+<!-- Achievement Summary -->
+<div class="grid-4 section">
+  <div class="stat-card purple">
+    <div class="stat-icon purple">📚</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ total_subjects }}</div>
+      <div class="stat-label">Subjects</div>
+    </div>
+  </div>
+  <div class="stat-card teal">
+    <div class="stat-icon teal">🕐</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ total_study }}h</div>
+      <div class="stat-label">Total Study</div>
+    </div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-icon blue">✅</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ completed_tasks }}/{{ total_tasks }}</div>
+      <div class="stat-label">Tasks</div>
+    </div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-icon orange">🎯</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ completed_goals }}/{{ total_goals }}</div>
+      <div class="stat-label">Goals</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- UPDATE PROFILE -->
+  <div>
+    <div class="form-section">
+      <div class="form-section-title">👤 Personal Information</div>
+      <form method="POST" action="{{ url_for('main.profile') }}">
+        <input type="hidden" name="action" value="update_profile" />
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" name="name" value="{{ current_user.name }}" required />
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" value="{{ current_user.email }}" disabled style="opacity:0.5;cursor:not-allowed;" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Institution</label>
+            <input type="text" name="institution" value="{{ current_user.institution or '' }}" placeholder="University name" />
+          </div>
+          <div class="form-group">
+            <label>Course / Major</label>
+            <input type="text" name="course" value="{{ current_user.course or '' }}" placeholder="e.g. Computer Science" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Year / Semester</label>
+          <select name="year">
+            <option value="">Select year</option>
+            {% for y in ['1', '2', '3', '4', '5', 'Postgrad'] %}
+            <option value="{{ y }}" {% if current_user.year == y %}selected{% endif %}>Year {{ y }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </form>
+    </div>
+
+    <!-- CHANGE PASSWORD -->
+    <div class="form-section">
+      <div class="form-section-title">🔒 Change Password</div>
+      <form method="POST" action="{{ url_for('main.profile') }}">
+        <input type="hidden" name="action" value="change_password" />
+        <div class="form-group">
+          <label>Current Password</label>
+          <input type="password" name="old_password" placeholder="Enter current password" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>New Password</label>
+            <input type="password" name="new_password" placeholder="Min. 6 characters" required />
+          </div>
+          <div class="form-group">
+            <label>Confirm New Password</label>
+            <input type="password" name="confirm_password" placeholder="Repeat new password" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-secondary">Update Password</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- STUDY HISTORY -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="title-icon" style="background:rgba(86,207,178,0.15);">📖</div>
+          Study History
+        </div>
+      </div>
+      {% if history %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Subject</th>
+            <th>Hours</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for session in history %}
+          <tr>
+            <td>{{ session.study_date.strftime('%b %d, %Y') }}</td>
+            <td style="color:{{ session.subject.color }};">{{ session.subject.subject_name }}</td>
+            <td>{{ session.study_hours }}h</td>
+            <td>
+              {% if session.completed %}
+              <span class="completed-dot">✓ Done</span>
+              {% else %}
+              <span class="pending-dot">⏳ Scheduled</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state" style="padding:40px 20px;">
+        <div class="empty-icon">📖</div>
+        <h3>No study history yet</h3>
+        <p>Your completed study sessions will appear here</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Account Info Card -->
+    <div class="card mt-24">
+      <div class="card-title" style="margin-bottom:16px;">
+        <div class="title-icon" style="background:rgba(245,86,86,0.12);">⚠️</div>
+        Account Info
+      </div>
+      <div style="color:var(--text-secondary);font-size:13px;line-height:1.8;">
+        <p>📧 <strong>Email:</strong> {{ current_user.email }}</p>
+        <p>📅 <strong>Joined:</strong> {{ current_user.created_at.strftime('%B %d, %Y') }}</p>
+        <p>🔐 <strong>Password:</strong> Protected with bcrypt hashing</p>
+      </div>
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+        <a href="{{ url_for('main.logout') }}" class="btn btn-danger btn-sm">Sign Out</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

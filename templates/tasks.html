@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Tasks{% endblock %}
+{% block page_title %}Task Manager{% endblock %}
+
+{% block topbar_actions %}
+  <span class="text-sm text-muted">
+    {{ tasks | selectattr('status', 'equalto', 'completed') | list | length }}/{{ tasks | length }} done
+  </span>
+{% endblock %}
+
+{% block content %}
+<div class="grid-main">
+  <!-- TASK LIST -->
+  <div>
+    <!-- Filters -->
+    <div class="filter-bar">
+      <a href="{{ url_for('main.tasks', priority=filter_priority) }}" class="filter-btn {% if filter_status == 'all' %}active{% endif %}">All</a>
+      <a href="{{ url_for('main.tasks', status='pending', priority=filter_priority) }}" class="filter-btn {% if filter_status == 'pending' %}active{% endif %}">⏳ Pending</a>
+      <a href="{{ url_for('main.tasks', status='completed', priority=filter_priority) }}" class="filter-btn {% if filter_status == 'completed' %}active{% endif %}">✅ Completed</a>
+      <div style="margin-left:auto;display:flex;gap:6px;">
+        <a href="{{ url_for('main.tasks', status=filter_status, priority='all') }}" class="filter-btn {% if filter_priority == 'all' %}active{% endif %}">All Priorities</a>
+        <a href="{{ url_for('main.tasks', status=filter_status, priority='high') }}" class="filter-btn {% if filter_priority == 'high' %}active{% endif %}" style="color:var(--accent-danger);">🔴 High</a>
+        <a href="{{ url_for('main.tasks', status=filter_status, priority='medium') }}" class="filter-btn {% if filter_priority == 'medium' %}active{% endif %}" style="color:var(--accent-warning);">🟡 Medium</a>
+        <a href="{{ url_for('main.tasks', status=filter_status, priority='low') }}" class="filter-btn {% if filter_priority == 'low' %}active{% endif %}" style="color:var(--accent-success);">🟢 Low</a>
+      </div>
+    </div>
+
+    <!-- Task List -->
+    {% if tasks %}
+    <div class="task-list">
+      {% for task in tasks %}
+      <div class="task-item {% if task.status == 'completed' %}completed{% endif %}" data-priority="{{ task.priority }}">
+        <!-- Toggle Complete -->
+        <form method="POST" action="{{ url_for('main.tasks') }}" class="toggle-form">
+          <input type="hidden" name="action" value="toggle" />
+          <input type="hidden" name="task_id" value="{{ task.id }}" />
+          <button type="submit" class="task-check {% if task.status == 'completed' %}checked{% endif %}" title="Toggle complete"></button>
+        </form>
+
+        <div class="task-body">
+          <div class="task-title">{{ task.title }}</div>
+          {% if task.description %}
+          <div class="text-sm text-secondary mt-8" style="margin-bottom:6px;">{{ task.description[:100] }}{% if task.description|length > 100 %}…{% endif %}</div>
+          {% endif %}
+          <div class="task-meta">
+            <span class="badge badge-{{ task.priority }}">{{ task.priority }}</span>
+            {% if task.due_date %}
+              <span class="task-date {% if task.due_date < today and task.status == 'pending' %}overdue{% endif %}">
+                📅 {{ task.due_date.strftime('%b %d, %Y') }}
+                {% if task.due_date < today and task.status == 'pending' %} · Overdue!{% endif %}
+              </span>
+            {% endif %}
+            {% if task.category and task.category != 'general' %}
+            <span class="task-category" style="background:rgba(86,160,245,0.1);padding:2px 8px;border-radius:4px;font-size:11px;">{{ task.category }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="task-actions">
+          <!-- Edit via details/summary (CSS-only expand) -->
+          <details style="position:relative;">
+            <summary class="btn btn-secondary btn-xs" style="list-style:none;cursor:pointer;">Edit</summary>
+            <div class="edit-form" style="position:absolute;right:0;top:32px;min-width:360px;z-index:10;">
+              <form method="POST" action="{{ url_for('main.tasks') }}">
+                <input type="hidden" name="action" value="edit" />
+                <input type="hidden" name="task_id" value="{{ task.id }}" />
+                <div class="form-group">
+                  <label>Title</label>
+                  <input type="text" name="title" value="{{ task.title }}" required />
+                </div>
+                <div class="form-group">
+                  <label>Description</label>
+                  <textarea name="description" rows="2">{{ task.description }}</textarea>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+                  <div class="form-group">
+                    <label>Priority</label>
+                    <select name="priority">
+                      <option value="low" {% if task.priority == 'low' %}selected{% endif %}>Low</option>
+                      <option value="medium" {% if task.priority == 'medium' %}selected{% endif %}>Medium</option>
+                      <option value="high" {% if task.priority == 'high' %}selected{% endif %}>High</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Category</label>
+                    <select name="category">
+                      <option value="general" {% if task.category == 'general' %}selected{% endif %}>General</option>
+                      <option value="assignment" {% if task.category == 'assignment' %}selected{% endif %}>Assignment</option>
+                      <option value="exam" {% if task.category == 'exam' %}selected{% endif %}>Exam</option>
+                      <option value="project" {% if task.category == 'project' %}selected{% endif %}>Project</option>
+                      <option value="reading" {% if task.category == 'reading' %}selected{% endif %}>Reading</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Due Date</label>
+                    <input type="date" name="due_date" value="{{ task.due_date.strftime('%Y-%m-%d') if task.due_date else '' }}" />
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;">
+                  <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                </div>
+              </form>
+            </div>
+          </details>
+
+          <form method="POST" action="{{ url_for('main.tasks') }}" style="display:inline;">
+            <input type="hidden" name="action" value="delete" />
+            <input type="hidden" name="task_id" value="{{ task.id }}" />
+            <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Delete this task?')">✕</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state card">
+      <div class="empty-icon">✅</div>
+      <h3>No tasks found</h3>
+      <p>Create your first task using the form →</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- CREATE TASK FORM -->
+  <div>
+    <div class="form-section" style="position:sticky;top:80px;">
+      <div class="form-section-title">
+        ✏️ Create New Task
+      </div>
+      <form method="POST" action="{{ url_for('main.tasks') }}">
+        <input type="hidden" name="action" value="create" />
+        <div class="form-group">
+          <label>Task Title *</label>
+          <input type="text" name="title" placeholder="What needs to be done?" required />
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea name="description" rows="3" placeholder="Add more details…"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Priority</label>
+          <select name="priority">
+            <option value="medium">🟡 Medium</option>
+            <option value="high">🔴 High</option>
+            <option value="low">🟢 Low</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select name="category">
+            <option value="general">General</option>
+            <option value="assignment">Assignment</option>
+            <option value="exam">Exam</option>
+            <option value="project">Project</option>
+            <option value="reading">Reading</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Due Date</label>
+          <input type="date" name="due_date" min="{{ today }}" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">+ Add Task</button>
+      </form>
+
+      <!-- Stats Summary -->
+      <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border);">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div style="background:rgba(124,110,247,0.1);border-radius:10px;padding:12px;text-align:center;">
+            <div style="font-size:20px;font-weight:700;color:var(--accent-primary);">
+              {{ tasks | selectattr('status', 'equalto', 'pending') | list | length }}
+            </div>
+            <div class="text-xs text-muted mt-8">Pending</div>
+          </div>
+          <div style="background:rgba(86,245,158,0.08);border-radius:10px;padding:12px;text-align:center;">
+            <div style="font-size:20px;font-weight:700;color:var(--accent-success);">
+              {{ tasks | selectattr('status', 'equalto', 'completed') | list | length }}
+            </div>
+            <div class="text-xs text-muted mt-8">Completed</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

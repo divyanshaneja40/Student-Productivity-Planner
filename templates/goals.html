@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Goals{% endblock %}
+{% block page_title %}Goal Tracker{% endblock %}
+
+{% block topbar_actions %}
+  <span class="text-sm text-muted">{{ stats.completed }}/{{ stats.total }} achieved</span>
+{% endblock %}
+
+{% block content %}
+<!-- Stats Row -->
+<div class="grid-4 section">
+  <div class="stat-card purple">
+    <div class="stat-icon purple">🎯</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.pct }}%</div>
+      <div class="stat-label">Achievement Rate</div>
+    </div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-icon blue">📆</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.daily }}</div>
+      <div class="stat-label">Daily Goals</div>
+    </div>
+  </div>
+  <div class="stat-card teal">
+    <div class="stat-icon teal">📅</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.weekly }}</div>
+      <div class="stat-label">Weekly Goals</div>
+    </div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-icon orange">🗓️</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ stats.monthly }}</div>
+      <div class="stat-label">Monthly Goals</div>
+    </div>
+  </div>
+</div>
+
+<!-- Progress Bar -->
+<div class="card section">
+  <div class="flex-between mb-8">
+    <span class="text-secondary text-sm">Overall Goal Progress</span>
+    <span class="text-accent">{{ stats.pct }}%</span>
+  </div>
+  <div class="progress-bar progress-lg">
+    <div class="progress-fill" style="width:{{ stats.pct }}%;"></div>
+  </div>
+</div>
+
+<div class="grid-main">
+  <!-- GOAL LIST -->
+  <div>
+    <!-- Filters -->
+    <div class="filter-bar">
+      <a href="{{ url_for('main.goals') }}" class="filter-btn {% if filter_type == 'all' %}active{% endif %}">All</a>
+      <a href="{{ url_for('main.goals', type='daily') }}" class="filter-btn {% if filter_type == 'daily' %}active{% endif %}">📆 Daily</a>
+      <a href="{{ url_for('main.goals', type='weekly') }}" class="filter-btn {% if filter_type == 'weekly' %}active{% endif %}">📅 Weekly</a>
+      <a href="{{ url_for('main.goals', type='monthly') }}" class="filter-btn {% if filter_type == 'monthly' %}active{% endif %}">🗓️ Monthly</a>
+    </div>
+
+    {% if goals %}
+    <div class="goal-list">
+      {% for goal in goals %}
+      <div class="goal-item {% if goal.status == 'completed' %}done{% endif %}">
+        <form method="POST" action="{{ url_for('main.goals') }}" class="toggle-form">
+          <input type="hidden" name="action" value="toggle" />
+          <input type="hidden" name="goal_id" value="{{ goal.id }}" />
+          <button type="submit" class="goal-check" title="Toggle status">
+            {% if goal.status == 'completed' %}✅{% else %}⭕{% endif %}
+          </button>
+        </form>
+
+        <div class="goal-body">
+          <div class="goal-title">{{ goal.goal_title }}</div>
+          <div class="goal-meta">
+            <span class="badge badge-{{ goal.goal_type }}">{{ goal.goal_type }}</span>
+            {% if goal.target_date %}
+            <span class="text-xs text-muted">
+              📅 {{ goal.target_date.strftime('%b %d, %Y') }}
+              {% if goal.target_date < today and goal.status == 'in_progress' %}
+              <span class="text-danger"> · Overdue</span>
+              {% endif %}
+            </span>
+            {% endif %}
+            <span class="badge {% if goal.status == 'completed' %}badge-completed{% else %}badge-pending{% endif %}">
+              {{ 'Achieved' if goal.status == 'completed' else 'In Progress' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="goal-actions">
+          <form method="POST" action="{{ url_for('main.goals') }}" style="display:inline;">
+            <input type="hidden" name="action" value="delete" />
+            <input type="hidden" name="goal_id" value="{{ goal.id }}" />
+            <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Delete this goal?')">✕</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state card">
+      <div class="empty-icon">🎯</div>
+      <h3>No goals yet</h3>
+      <p>Set goals to stay focused and motivated</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ADD GOAL FORM -->
+  <div>
+    <div class="form-section" style="position:sticky;top:80px;">
+      <div class="form-section-title">🎯 Set New Goal</div>
+      <form method="POST" action="{{ url_for('main.goals') }}">
+        <input type="hidden" name="action" value="create" />
+        <div class="form-group">
+          <label>Goal Title *</label>
+          <input type="text" name="goal_title" placeholder="What do you want to achieve?" required />
+        </div>
+        <div class="form-group">
+          <label>Goal Type</label>
+          <select name="goal_type">
+            <option value="daily">📆 Daily</option>
+            <option value="weekly">📅 Weekly</option>
+            <option value="monthly">🗓️ Monthly</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Target Date</label>
+          <input type="date" name="target_date" min="{{ today }}" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">+ Add Goal</button>
+      </form>
+
+      <!-- Tips -->
+      <div style="margin-top:20px;padding:16px;background:rgba(124,110,247,0.08);border-radius:var(--radius-sm);border:1px solid rgba(124,110,247,0.2);">
+        <div class="text-sm" style="color:var(--accent-primary);font-weight:600;margin-bottom:8px;">💡 Goal-Setting Tips</div>
+        <ul style="padding-left:16px;color:var(--text-secondary);font-size:13px;line-height:1.8;">
+          <li>Make goals specific and measurable</li>
+          <li>Break big goals into daily steps</li>
+          <li>Review weekly goals every Sunday</li>
+          <li>Celebrate every achievement!</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

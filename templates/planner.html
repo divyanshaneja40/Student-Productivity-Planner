@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}Study Planner{% endblock %}
+{% block page_title %}Study Planner{% endblock %}
+
+{% block topbar_actions %}
+<div class="view-toggle">
+  <a href="{{ url_for('main.planner', view='day') }}" class="view-btn {% if view == 'day' %}active{% endif %}">Day</a>
+  <a href="{{ url_for('main.planner', view='week') }}" class="view-btn {% if view == 'week' %}active{% endif %}">Week</a>
+  <a href="{{ url_for('main.planner', view='month') }}" class="view-btn {% if view == 'month' %}active{% endif %}">Month</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid-main">
+  <!-- LEFT: Schedule + Subjects -->
+  <div>
+    <!-- Subjects Section -->
+    <div class="card section">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="title-icon" style="background:rgba(86,207,178,0.15);">📚</div>
+          My Subjects
+        </div>
+        <details>
+          <summary class="btn btn-primary btn-sm" style="list-style:none;cursor:pointer;">+ Add Subject</summary>
+          <div style="margin-top:14px;">
+            <form method="POST" action="{{ url_for('main.planner') }}">
+              <input type="hidden" name="action" value="add_subject" />
+              <div style="display:flex;gap:10px;align-items:flex-end;">
+                <div class="form-group" style="flex:1;margin-bottom:0;">
+                  <label>Subject Name</label>
+                  <input type="text" name="subject_name" placeholder="e.g. Mathematics" required />
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label>Color</label>
+                  <input type="color" name="color" value="#7c6ef7" style="width:52px;" />
+                </div>
+                <button type="submit" class="btn btn-primary">Add</button>
+              </div>
+            </form>
+          </div>
+        </details>
+      </div>
+
+      {% if subjects %}
+      <div class="subject-grid">
+        {% for s in subjects %}
+        <div class="subject-pill">
+          <div class="subject-dot" style="background:{{ s.color }};"></div>
+          <span class="truncate">{{ s.subject_name }}</span>
+          {% for stat in subject_stats %}
+            {% if stat.subject.id == s.id %}
+            <span class="pill-hours">{{ stat.total_hours }}h</span>
+            {% endif %}
+          {% endfor %}
+          <form method="POST" action="{{ url_for('main.planner') }}" style="margin-left:4px;">
+            <input type="hidden" name="action" value="delete_subject" />
+            <input type="hidden" name="subject_id" value="{{ s.id }}" />
+            <button type="submit" class="subject-del" onclick="return confirm('Delete subject and all sessions?')" title="Remove">✕</button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:24px 20px;">
+        <div class="empty-icon">📚</div>
+        <p>Add your first subject to get started</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Schedule View -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="title-icon" style="background:rgba(124,110,247,0.15);">📅</div>
+          {% if view == 'day' %}Today's Schedule
+          {% elif view == 'week' %}Week of {{ start.strftime('%b %d') }}
+          {% else %}{{ start.strftime('%B %Y') }}
+          {% endif %}
+        </div>
+        <span class="text-xs text-muted">
+          {{ plans | selectattr('completed', 'equalto', True) | list | length }}/{{ plans | length }} done
+        </span>
+      </div>
+
+      {% if plans %}
+      <div class="schedule-list">
+        {% for plan in plans %}
+        <div class="schedule-item {% if plan.completed %}done{% endif %}">
+          <div class="sched-date">{{ plan.study_date.strftime('%b %d') }}</div>
+          <div class="sched-dot" style="background:{{ plan.subject.color }};"></div>
+          <div class="sched-body">
+            <div class="sched-title">{{ plan.subject.subject_name }}</div>
+            {% if plan.notes %}
+            <div class="sched-sub">{{ plan.notes[:60] }}{% if plan.notes|length > 60 %}…{% endif %}</div>
+            {% endif %}
+          </div>
+          <div class="sched-hours">{{ plan.study_hours }}h</div>
+          <div class="sched-actions">
+            <form method="POST" action="{{ url_for('main.planner') }}" style="display:inline;">
+              <input type="hidden" name="action" value="toggle_plan" />
+              <input type="hidden" name="plan_id" value="{{ plan.id }}" />
+              <button type="submit" class="btn btn-xs {% if plan.completed %}btn-secondary{% else %}btn-success{% endif %}">
+                {% if plan.completed %}↩{% else %}✓{% endif %}
+              </button>
+            </form>
+            <form method="POST" action="{{ url_for('main.planner') }}" style="display:inline;">
+              <input type="hidden" name="action" value="delete_plan" />
+              <input type="hidden" name="plan_id" value="{{ plan.id }}" />
+              <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Remove session?')">✕</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:40px 20px;">
+        <div class="empty-icon">📅</div>
+        <h3>No sessions scheduled</h3>
+        <p>Add a study session using the form →</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- RIGHT: Add Session + Stats -->
+  <div>
+    {% if subjects %}
+    <div class="form-section" style="position:sticky;top:80px;">
+      <div class="form-section-title">📅 Schedule Study Session</div>
+      <form method="POST" action="{{ url_for('main.planner') }}">
+        <input type="hidden" name="action" value="add_plan" />
+        <div class="form-group">
+          <label>Subject *</label>
+          <select name="subject_id" required>
+            <option value="">Choose subject…</option>
+            {% for s in subjects %}
+            <option value="{{ s.id }}">{{ s.subject_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date *</label>
+          <input type="date" name="study_date" value="{{ today }}" required />
+        </div>
+        <div class="form-group">
+          <label>Duration (hours)</label>
+          <input type="number" name="study_hours" value="2" min="0.5" max="12" step="0.5" />
+        </div>
+        <div class="form-group">
+          <label>Session Notes</label>
+          <textarea name="notes" rows="2" placeholder="Topics to cover, goals…"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">+ Schedule Session</button>
+      </form>
+
+      <!-- Subject Stats -->
+      {% if subject_stats %}
+      <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border);">
+        <div class="text-xs text-muted mb-16" style="text-transform:uppercase;letter-spacing:.08em;font-weight:700;">Total Hours by Subject</div>
+        {% for stat in subject_stats %}
+        <div style="margin-bottom:12px;">
+          <div class="flex-between mb-8">
+            <span class="text-sm" style="color:{{ stat.subject.color }};">{{ stat.subject.subject_name }}</span>
+            <span class="text-xs text-muted">{{ stat.total_hours }}h</span>
+          </div>
+          {% set max_h = subject_stats | map(attribute='total_hours') | max %}
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:{% if max_h > 0 %}{{ ((stat.total_hours / max_h) * 100) | int }}{% else %}0{% endif %}%;background:{{ stat.subject.color }};"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="card">
+      <div class="empty-state">
+        <div class="empty-icon">📚</div>
+        <h3>Add a subject first</h3>
+        <p>Create subjects to schedule study sessions</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block topbar_actions %}
+  <span class="text-secondary text-sm">{{ today.strftime('%A, %B %d, %Y') }}</span>
+{% endblock %}
+
+{% block content %}
+<!-- Welcome Banner -->
+<div class="welcome-banner">
+  <div class="welcome-text">
+    <h2>Good to see you, {{ current_user.name.split()[0] }}! 👋</h2>
+    <p>Here's your academic overview for today.</p>
+  </div>
+  <div class="welcome-badge">
+    📅 {{ today.strftime('%b %d, %Y') }}
+  </div>
+</div>
+
+<!-- Motivational Quote -->
+<div class="quote-card">
+  <blockquote>"{{ quote }}"</blockquote>
+  <cite>— {{ author }}</cite>
+</div>
+
+<!-- Stat Cards -->
+<div class="grid-4 section">
+  <div class="stat-card purple">
+    <div class="stat-icon purple">✅</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ completed_tasks }}</div>
+      <div class="stat-label">Tasks Done</div>
+      <div class="stat-change">{{ total_tasks }} total</div>
+    </div>
+  </div>
+  <div class="stat-card orange">
+    <div class="stat-icon orange">⏳</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ pending_tasks }}</div>
+      <div class="stat-label">Pending Tasks</div>
+      <div class="stat-change">Needs attention</div>
+    </div>
+  </div>
+  <div class="stat-card teal">
+    <div class="stat-icon teal">🕐</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ total_study_hours }}h</div>
+      <div class="stat-label">Total Study Hours</div>
+      <div class="stat-change">{{ week_hours }}h this week</div>
+    </div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-icon blue">🎯</div>
+    <div class="stat-info">
+      <div class="stat-value">{{ goal_pct }}%</div>
+      <div class="stat-label">Goals Achieved</div>
+      <div class="stat-change">{{ completed_goals }}/{{ total_goals }} goals</div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Content Grid -->
+<div class="grid-main">
+  <!-- LEFT COLUMN -->
+  <div>
+    <!-- Task Completion Progress -->
+    <div class="card section">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="title-icon" style="background:rgba(124,110,247,0.15);">📊</div>
+          Productivity Overview
+        </div>
+        <a href="{{ url_for('main.tasks') }}" class="btn btn-secondary btn-sm">View All</a>
+      </div>
+
+      <div style="margin-bottom:20px;">
+        <div class="flex-between mb-8">
+          <span class="text-sm text-secondary">Task Completion</span>
+          <span class="text-sm text-accent">
+            {% if total_tasks > 0 %}{{ ((completed_tasks / total_tasks) * 100) | int }}%{% else %}0%{% endif %}
+          </span>
+        </div>
+        <div class="progress-bar progress-lg">
+          <div class="progress-fill" style="width: {% if total_tasks > 0 %}{{ ((completed_tasks / total_tasks) * 100) | int }}{% else %}0{% endif %}%"></div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:20px;">
+        <div class="flex-between mb-8">
+          <span class="text-sm text-secondary">Goal Achievement</span>
+          <span class="text-sm" style="color:var(--accent-secondary);">{{ goal_pct }}%</span>
+        </div>
+        <div class="progress-bar progress-lg">
+          <div class="progress-fill" style="width:{{ goal_pct }}%; background: linear-gradient(90deg, var(--accent-secondary), var(--accent-blue));"></div>
+        </div>
+      </div>
+
+      {% if subject_hours %}
+      <div>
+        <div class="text-sm text-muted mb-8" style="text-transform:uppercase;letter-spacing:.08em;font-weight:700;">Subject Hours</div>
+        {% for sh in subject_hours %}
+        <div style="margin-bottom:12px;">
+          <div class="flex-between mb-8">
+            <span class="text-sm" style="color:{{ sh.subject.color }};">{{ sh.subject.subject_name }}</span>
+            <span class="text-xs text-muted">{{ sh.hours }}h</span>
+          </div>
+          {% set max_h = subject_hours | map(attribute='hours') | max %}
+          <div class="progress-bar">
+            <div class="progress-fill" style="width: {% if max_h > 0 %}{{ ((sh.hours / max_h) * 100) | int }}{% else %}0{% endif %}%; background: {{ sh.subject.color }};"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Recent Notes -->
+    <div class="card section">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="title-icon" style="background:rgba(86,207,178,0.15);">📝</div>
+          Recent Notes
+        </div>
+        <a href="{{ url_for('main.notes') }}" class="btn btn-secondary btn-sm">View All</a>
+      </div>
+      {% if recent_notes %}
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          {% for note in recent_notes %}
+          <div class="deadline-item">
+            <div class="deadline-bar" style="background:var(--accent-secondary);"></div>
+            <div>
+              <div class="deadline-title">{{ note.title }}</div>
+              <div class="deadline-date">
+                {% if note.subject %}{{ note.subject.subject_name }} · {% endif %}
+                {{ note.updated_at.strftime('%b %d') }}
+              </div>
+            </div>
+            <a href="{{ url_for('main.notes') }}" class="btn btn-secondary btn-xs" style="margin-left:auto;">Open</a>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state" style="padding:30px 20px;">
+          <div class="empty-icon">📝</div>
+          <h3>No notes yet</h3>
+          <p>Start taking notes for your subjects</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div>
+    <!-- Upcoming Deadlines -->
+    <div class="card section">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="title-icon" style="background:rgba(245,86,86,0.15);">🚨</div>
+          Upcoming Deadlines
+        </div>
+        <a href="{{ url_for('main.tasks') }}" class="btn btn-secondary btn-sm">Tasks</a>
+      </div>
+      {% if upcoming_deadlines %}
+        <div class="deadline-list">
+          {% for task in upcoming_deadlines %}
+          {% set days_left = (task.due_date - today).days %}
+          <div class="deadline-item">
+            <div class="deadline-bar" style="background:{% if days_left <= 1 %}var(--accent-danger){% elif days_left <= 3 %}var(--accent-warning){% else %}var(--accent-primary){% endif %};"></div>
+            <div>
+              <div class="deadline-title truncate">{{ task.title }}</div>
+              <div class="deadline-date">
+                {% if days_left == 0 %}Today!
+                {% elif days_left == 1 %}Tomorrow
+                {% else %}{{ days_left }} days left
+                {% endif %}
+              </div>
+            </div>
+            <div class="deadline-badge">
+              <span class="badge badge-{{ task.priority }}">{{ task.priority }}</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state" style="padding:30px 20px;">
+          <div class="empty-icon">🎉</div>
+          <h3>All clear!</h3>
+          <p>No deadlines in the next 7 days</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card section">
+      <div class="card-title" style="margin-bottom:16px;">
+        <div class="title-icon" style="background:rgba(245,166,35,0.15);">⚡</div>
+        Quick Actions
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <a href="{{ url_for('main.tasks') }}" class="btn btn-secondary btn-full">
+          ✅ Add New Task
+        </a>
+        <a href="{{ url_for('main.planner') }}" class="btn btn-secondary btn-full">
+          📅 Schedule Study Session
+        </a>
+        <a href="{{ url_for('main.notes') }}" class="btn btn-secondary btn-full">
+          📝 Write a Note
+        </a>
+        <a href="{{ url_for('main.goals') }}" class="btn btn-secondary btn-full">
+          🎯 Set a New Goal
+        </a>
+      </div>
+    </div>
+
+    <!-- Study Stats Summary -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px;">
+        <div class="title-icon" style="background:rgba(86,160,245,0.15);">📈</div>
+        This Week
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div style="text-align:center;background:rgba(124,110,247,0.08);border-radius:10px;padding:14px;">
+          <div style="font-size:22px;font-weight:700;color:var(--accent-primary);">{{ week_hours }}h</div>
+          <div class="text-xs text-muted mt-8">Study Hours</div>
+        </div>
+        <div style="text-align:center;background:rgba(86,207,178,0.08);border-radius:10px;padding:14px;">
+          <div style="font-size:22px;font-weight:700;color:var(--accent-secondary);">{{ pending_tasks }}</div>
+          <div class="text-xs text-muted mt-8">Tasks Left</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
